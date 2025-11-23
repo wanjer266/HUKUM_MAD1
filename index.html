@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kuiz Hukum Mad - Time Attack & Tic Tac Toe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --bg-grad-start: #4c1a3d;
+      --bg-grad-end: #7e3a67;
+      --primary: #e91e63;
+      --secondary: #ff80ab;
+      --accent: #ffc107;
+      --latihan: #9c27b0;
+      --light: #f8f0f4;
+      --dark: #4a143c;
+      --correct: #4caf50;
+      --wrong: #f44336;
+      --neon-cyan: #d1a3ff;
+      --neon-pink: #ff007f;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+    
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, var(--bg-grad-start), var(--bg-grad-end));
+      color: var(--light);
+      text-align: center;
+      height: 100vh; /* Fallback */
+      height: 100dvh; /* Dynamic Height for Mobile Browsers */
+      overflow: hidden;
+      position: relative;
+      touch-action: manipulation;
+      overscroll-behavior-y: contain;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    #background-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+    .header { 
+        flex-shrink: 0; 
+        height: auto; 
+        padding: 15px 0; 
+        display: flex; 
+        justify-content: center; 
+        align-items: center; 
+    }
+
+    .led-panel {
+      background-color: #000; border: 3px solid #333; border-radius: 10px; padding: 10px 0; width: 90%; max-width: 450px;
+      overflow: hidden; box-shadow: inset 0 0 10px #000, 0 5px 15px rgba(0,0,0,0.4); position: relative;
+    }
+    .led-panel::after {
+      content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.05) 1px, transparent 1px); background-size: 4px 4px; pointer-events: none;
+    }
+    .led-panel h1 {
+      font-family: 'Press Start 2P', cursive; font-size: 1.2rem; color: var(--accent);
+      text-shadow: 0 0 5px var(--accent), 0 0 10px var(--accent), 0 0 20px var(--primary); 
+      white-space: nowrap; animation: marquee 18s linear infinite; margin: 0;
+    }
+    @keyframes marquee { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+    
+    .container { 
+        flex: 1;
+        display: flex; 
+        flex-direction: column; 
+        padding: 5px; 
+        position: relative; 
+        z-index: 10; 
+        overflow: hidden;
+        padding-bottom: env(safe-area-inset-bottom); /* iPhone Home Bar safe area */
+    }
+    
+    button {
+      padding: 12px 15px; font-size: 0.9rem; margin: 0; border: none; border-radius: 12px; cursor: pointer; color: white;
+      font-weight: 600; transition: all 0.2s ease-out; user-select: none; min-height: 44px; width: 100%;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    button:not(.game-ui-button):not(.quiz-option):not(.mad-menu-button):not(.audio-play-btn):not(.ta-option) {
+       background: linear-gradient(145deg, var(--primary), #c2185b);
+       box-shadow: 0 4px 10px rgba(0,0,0,0.2), inset 0 -2px 2px rgba(0,0,0,0.2);
+    }
+    button:not(.game-ui-button):not(.quiz-option):not(.mad-menu-button):not(.audio-play-btn):not(.ta-option):hover {
+        transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.3), inset 0 -2px 2px rgba(0,0,0,0.2);
+    }
+    button:not(.game-ui-button):not(.quiz-option):not(.mad-menu-button):not(.audio-play-btn):not(.ta-option):active {
+      transform: translateY(1px) scale(0.98); box-shadow: 0 2px 5px rgba(0,0,0,0.2), inset 0 -1px 1px rgba(0,0,0,0.2);
+    }
+    
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 85vw; max-width: 300px; margin: 10px auto; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 20px; }
+    .cell {
+      aspect-ratio: 1; background: rgba(255,255,255,0.85); font-size: 2.5rem; display: flex; align-items: center; justify-content: center;
+      color: var(--dark); border-radius: 12px; cursor: pointer; font-weight: 700; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.2s ease; user-select: none;
+    }
+    .cell:hover { transform: scale(1.05); }
+    .cell.placed.X { background: linear-gradient(145deg, #ff80ab, #e91e63); color: white; text-shadow: 0 0 8px rgba(0,0,0,0.5); }
+    .cell.placed.O { background: linear-gradient(145deg, #d1a3ff, #9c27b0); color: white; text-shadow: 0 0 8px rgba(0,0,0,0.5); }
+    .cell.winning { animation: winningPulse 0.8s infinite; }
+    @keyframes winningPulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7); } 50% { transform: scale(1.1); box-shadow: 0 0 15px 10px rgba(255, 193, 7, 0); } }
+    
+    #scoreboard {
+      font-family: 'Orbitron', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--light);
+      background: rgba(0,0,0,0.5); padding: 12px 20px; border: 2px solid var(--neon-cyan);
+      box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan); position: relative; overflow: hidden;
+      clip-path: polygon(0 10px, 10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+      margin-bottom: 5px;
+    }
+    #scoreboard::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: white; opacity: 0.6; filter: blur(2px); animation: scanline-anim 3s linear infinite; }
+    @keyframes scanline-anim { 0% { transform: translateY(-10px); } 100% { transform: translateY(100%); } }
+    #scoreboard .playerX-score { color: var(--neon-pink); text-shadow: 0 0 5px #fff, 0 0 8px var(--neon-pink); }
+    #scoreboard .playerO-score { color: var(--neon-cyan); text-shadow: 0 0 5px #fff, 0 0 8px var(--neon-cyan); }
+    
+    .screen { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transform: scale(0.95); transition: opacity 0.4s ease, transform 0.4s ease; width: 100%; height: 100%; }
+    .screen.active { display: flex; opacity: 1; transform: scale(1); }
+    .screen.is-scrollable { justify-content: flex-start; overflow-y: auto; padding-top: 20px; padding-bottom: 20px; }
+    .game-content { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; padding-bottom: 10px; }
+    .game-top { flex-shrink: 0; }
+    .game-middle { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; overflow-y: auto; }
+    .game-bottom { flex-shrink: 0; padding-top: 10px; width: 90%; max-width: 300px; margin: 0 auto; }
+
+    .popup-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px);
+      display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.3s ease; pointer-events: none;
+    }
+    .popup-overlay.active { opacity: 1; visibility: visible; pointer-events: auto; }
+    .popup-content {
+      background: linear-gradient(160deg, #6a2c5a, #4c1a3d); padding: 20px; border-radius: 20px; width: 90%; max-width: 360px; text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3); transform: translateY(20px) scale(0.9); transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 1px solid rgba(255,255,255,0.1);
+      max-height: 85vh; overflow-y: auto;
+    }
+    .popup-overlay.active .popup-content { transform: translateY(0) scale(1); }
+    .popup-title { font-size: 1.5rem; margin-bottom: 10px; font-weight: 700; }
+    .popup-message { font-size: 0.9rem; margin-bottom: 15px; line-height: 1.5; }
+    .popup-icon { font-size: 3rem; margin-bottom: 10px; animation: bounce 0.8s infinite alternate; }
+    @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+    
+    .quiz-popup-content { display: flex; flex-direction: column; align-items: center; }
+    .quiz-question { font-size: 1rem; font-weight: 600; margin-bottom: 15px; line-height: 1.4; }
+    .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+    .quiz-option { background: rgba(255,255,255,0.1); font-size: 0.8rem; border: 1px solid rgba(255,255,255,0.2); color: white; padding: 10px; border-radius: 8px; cursor: pointer; }
+    .quiz-option.correct { background: var(--correct) !important; animation: correctPulse 0.5s; }
+    .quiz-option.wrong { background: var(--wrong) !important; animation: wrongShake 0.5s; }
+    
+    @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @keyframes wrongShake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-5px)} 40%,80%{transform:translateX(5px)} }
+    #quiz-timer { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 700; color: var(--accent); background: rgba(0,0,0,0.3); padding: 5px 12px; border-radius: 10px; margin-bottom: 10px; }
+
+    #quiz-turn-indicator {
+        font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 15px; padding: 8px 15px; border-radius: 10px; background: rgba(0,0,0,0.3); border-bottom: 3px solid transparent; transition: all 0.3s ease;
+    }
+    #quiz-turn-indicator.turnX { color: var(--neon-pink); border-color: var(--neon-pink); text-shadow: 0 0 5px var(--neon-pink); }
+    #quiz-turn-indicator.turnO { color: var(--neon-cyan); border-color: var(--neon-cyan); text-shadow: 0 0 5px var(--neon-cyan); }
+    
+    #explanation-popup .popup-title.correct { color: var(--correct); }
+    #explanation-popup .popup-title.wrong { color: var(--wrong); }
+    #explanation-popup .popup-message { font-style: italic; font-size: 1rem; }
+    #explanation-popup button { margin-top: 15px; background: var(--secondary); }
+
+    .leaderboard-table {
+      margin: 10px auto; border-collapse: collapse; background: rgba(255,255,255,0.95); color: var(--dark); font-size: 0.8rem; border-radius: 15px;
+      overflow: hidden; width: 95%; max-width: 320px; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .leaderboard-table th { background: var(--dark); color: white; padding: 12px 8px; font-weight: 600; }
+    .leaderboard-table td { padding: 10px 8px; border-bottom: 1px solid #ddd; text-align: center; vertical-align: middle; }
+    .leaderboard-table td:nth-child(2) { text-align: left; padding-left: 10px;}
+    .delete-btn { background: var(--wrong); border-radius: 8px; width: 30px; height: 30px; font-size: 1rem; line-height: 30px; padding: 0; }
+    .delete-btn:hover { background: #c0392b; }
+    .leaderboard-table strong { color: var(--primary); font-weight: 700; margin: 0 5px; }
+
+    /* Analisis Popup Styles */
+    #analysis-details { text-align: left; margin: 15px 0; line-height: 1.6; max-height: 50vh; overflow-y: auto; padding-right: 10px; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px; }
+    #analysis-details ul { list-style-type: disc; margin-left: 20px; margin-bottom: 15px; }
+    #analysis-details li { margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px; font-size: 0.9rem; }
+    #analysis-details::-webkit-scrollbar { width: 6px; }
+    #analysis-details::-webkit-scrollbar-track { background: rgba(255,255,255,0.1); border-radius: 3px; }
+    #analysis-details::-webkit-scrollbar-thumb { background: var(--secondary); border-radius: 3px; }
+
+    .game-ui-panel {
+        position: relative; background: #a0522d; background-image: repeating-linear-gradient(90deg, rgba(0,0,0,0.1) 0 2px, transparent 2px 20px), linear-gradient(180deg, #b5651d 0%, #8b4513 100%);
+        border: 3px solid #4a2a0d; border-radius: 12px; padding: 55px 20px 25px 20px; width: 90%; max-width: 340px; box-shadow: 0 8px 15px rgba(0,0,0,0.4); animation: fadeInUp 0.5s ease-out both;
+    }
+    .game-ui-header {
+        position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #4caf50, #388e3c);
+        color: white; font-family: 'Orbitron', sans-serif; font-size: 1.2rem; font-weight: 700; padding: 10px 25px; border-radius: 8px; border: 3px solid #2e7d32; z-index: 1; 
+    }
+    .game-ui-header::before, .game-ui-header::after {
+        content: ''; position: absolute; top: 50%; transform: translateY(-50%); width: 15px; height: 60%; background-color: var(--bg-grad-end); border-top: 3px solid #2e7d32; border-bottom: 3px solid #2e7d32;
+    }
+    .game-ui-header::before { left: 0; border-left: 3px solid #2e7d32; border-radius: 6px 0 0 6px; }
+    .game-ui-header::after { right: 0; border-right: 3px solid #2e7d32; border-radius: 0 6px 6px 0; }
+    
+    .corner-tl, .corner-tr, .corner-bl, .corner-br {
+        position: absolute; width: 30px; height: 30px; background: linear-gradient(135deg, #bdc3c7, #95a5a6); border: 2px solid #566573;
+    }
+    .corner-tl { top: -8px; left: -8px; border-radius: 8px 0 0 0; }
+    .corner-tr { top: -8px; right: -8px; border-radius: 0 8px 0 0; }
+    .corner-bl { bottom: -8px; left: -8px; border-radius: 0 0 0 8px; }
+    .corner-br { bottom: -8px; right: -8px; border-radius: 0 0 8px 0; }
+    .corner-tr::after {
+        content: 'X'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1rem; font-weight: bold; color: #566573; text-shadow: 1px 1px 1px rgba(255,255,255,0.2);
+    }
+    
+    .menu-list { display: flex; flex-direction: column; width: 100%; gap: 10px; }
+
+    .game-ui-button {
+        position: relative; background: linear-gradient(180deg, #f8bbd0, #f06292); border: 2px solid #ad1457; color: #4a143c;
+        font-family: 'Poppins', sans-serif; font-weight: 700; padding: 10px 30px; justify-content: center; box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 2px 3px rgba(0,0,0,0.3); transition: all 0.2s ease-out;
+    }
+    .game-ui-button::before, .game-ui-button::after {
+        content: ''; position: absolute; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: #e91e63; border-radius: 50%; border: 1px solid #ad1457; box-shadow: inset 0 0 2px rgba(0,0,0,0.5);
+    }
+    .game-ui-button::before { left: 10px; } .game-ui-button::after { right: 10px; }
+
+    .game-ui-button:hover {
+        background: linear-gradient(180deg, #fce4ec, #f48fb1); transform: translateY(-2px); box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 4px 6px rgba(0,0,0,0.4);
+    }
+    .game-ui-button:active {
+        transform: translateY(1px); background: linear-gradient(180deg, #f06292, #f8bbd0); box-shadow: inset 0 2px 4px rgba(0,0,0,0.5), 0 1px 2px rgba(0,0,0,0.3);
+    }
+    
+    #latihan-menu .menu-list button:nth-child(1) { background: linear-gradient(145deg, #ab47bc, #8e24aa); }
+    #latihan-menu .menu-list button:nth-child(2) { background: linear-gradient(145deg, #ec407a, #d81b60); }
+    #latihan-menu .menu-list button:nth-child(3) { background: linear-gradient(145deg, #ffb300, #ffa000); }
+    #latihan-menu button:not(.menu-list button) { background: linear-gradient(145deg, #ff80ab, #f06292); }
+    
+    #feedback-list-container { display: flex; flex-direction: column; gap: 12px; }
+    .feedback-item { background: rgba(255, 255, 255, 0.1); border-left: 5px solid var(--accent); border-radius: 8px; padding: 12px 15px; text-align: left; animation: fadeInUp 0.5s ease-out; }
+    .feedback-item-name { font-weight: 700; color: var(--accent); font-size: 1rem; margin-bottom: 5px; }
+    .feedback-item-message { font-size: 0.9rem; line-height: 1.4; word-wrap: break-word; }
+    #quiz-audio-player { display: none; }
+    
+    /* Scrollable Content & Description Style */
+    .scrollable-content { max-height: 60vh; overflow-y: auto; text-align: left; line-height: 1.6; padding-right: 15px; }
+    .scrollable-content::-webkit-scrollbar { width: 8px; }
+    .scrollable-content::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 4px; }
+    .scrollable-content::-webkit-scrollbar-thumb { background: var(--secondary); border-radius: 4px; }
+    .scrollable-content h4 { color: var(--accent); margin-top: 20px; margin-bottom: 8px; font-weight: 700; border-bottom: 2px solid var(--accent); padding-bottom: 5px; }
+    .scrollable-content h5 { color: var(--secondary); margin-top: 15px; margin-bottom: 5px; font-weight: 600; padding-left: 10px; border-left: 3px solid var(--secondary); }
+    .scrollable-content p, .scrollable-content ul, .scrollable-content li { font-size: 0.85rem; margin-bottom: 10px; }
+    .scrollable-content strong { font-weight: 600; color: var(--light); }
+    
+    /* Gaya untuk penerangan Mad */
+    .mad-desc {
+        font-size: 0.8rem !important;
+        font-style: italic;
+        color: #e0e0e0;
+        margin-bottom: 8px !important;
+        padding-left: 10px;
+    }
+
+    .quran-example-container { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+    .quran-example { flex-grow: 1; font-size: 1.5rem; font-family: 'Times New Roman', serif; text-align: right; direction: rtl; background: rgba(0,0,0,0.2); padding: 10px 15px; border-radius: 8px; color: var(--light); border-left: 4px solid var(--accent); margin: 0; }
+    .audio-play-btn { background: var(--secondary); min-width: 40px; width: 40px; height: 40px; padding: 0; font-size: 1.4rem; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.3); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+    .audio-play-btn:disabled { background: #888; cursor: not-allowed; opacity: 0.7; }
+    .mad-menu-button { background: linear-gradient(145deg, var(--latihan), #7b1fa2) !important; box-shadow: 0 4px 10px rgba(0,0,0,0.2), inset 0 -2px 2px rgba(0,0,0,0.2) !important; font-size: 1rem !important; padding: 15px !important; }
+    
+    .leaderboard-action-btn::before, .leaderboard-action-btn::after { display: none; }
+    .print-only { display: none !important; }
+    .analysis-row { display: none; }
+
+    /* LOGIN STYLES */
+    .input-group { margin-bottom: 15px; width: 100%; }
+    .input-field { 
+        width: 100%; 
+        padding: 12px; 
+        border-radius: 10px; 
+        border: 2px solid var(--light); 
+        font-family: 'Poppins', sans-serif; 
+        font-size: 16px !important; /* Prevent iOS Zoom */
+        text-align: center; 
+        background: rgba(0,0,0,0.2); 
+        color: white; 
+        outline: none; 
+    }
+    .input-field::placeholder { color: rgba(255,255,255,0.6); }
+    .login-status { margin-bottom: 10px; font-size: 0.8rem; min-height: 20px; }
+    .loading-spinner { border: 4px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top: 4px solid var(--accent); width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 10px auto; display: none; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .user-badge { font-size: 0.8rem; background: rgba(0,0,0,0.3); padding: 5px 10px; border-radius: 15px; margin-bottom: 10px; display: inline-block; color: var(--accent); border: 1px solid var(--accent); }
+
+    /* Time Attack Display */
+    #time-attack-ui {
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        padding: 15px;
+        background: rgba(0,0,0,0.25);
+        border-radius: 20px;
+        margin: 0 auto;
+        width: 95%;
+        max-width: 400px;
+        border: 2px solid rgba(255,255,255,0.1);
+        flex-shrink: 0;
+    }
+    .ta-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        border-bottom: 2px solid rgba(255,255,255,0.1);
+        padding-bottom: 10px;
+    }
+    .ta-info { text-align: left; }
+    .ta-label { font-size: 0.9rem; font-family: 'Orbitron', sans-serif; color: var(--secondary); margin-bottom: 2px; }
+    .ta-value { font-size: 1.2rem; font-weight: bold; color: white; }
+    .ta-timer-display {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 1.5rem;
+        color: var(--accent);
+        background: rgba(0,0,0,0.3);
+        padding: 5px 15px;
+        border-radius: 10px;
+    }
+    .ta-question-area {
+        min-height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 15px;
+        flex-grow: 1;
+    }
+    .ta-question-text {
+        font-size: 1.1rem;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+    .ta-options-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .ta-option {
+        background: rgba(255,255,255,0.1);
+        border: 1px solid rgba(255,255,255,0.2);
+        color: white;
+        padding: 15px 10px;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        word-break: break-word;
+    }
+    .ta-option:active { transform: scale(0.98); }
+    .ta-option.correct { background: var(--correct) !important; border-color: var(--correct); }
+    .ta-option.wrong { background: var(--wrong) !important; border-color: var(--wrong); }
+
+    @media (max-height: 600px) or (max-width: 360px) {
+        .game-ui-panel { padding: 35px 15px 20px 15px; transform: scale(0.95); }
+        .game-ui-header { top: -15px; padding: 5px 15px; font-size: 1rem; }
+        .game-ui-button { padding: 8px 15px; gap: 5px; font-size: 0.85rem; min-height: 38px; }
+        .menu-list { gap: 8px; }
+        #time-attack-ui { width: 98%; padding: 10px; }
+        .ta-option { padding: 8px 5px; font-size: 0.8rem; min-height: 44px; }
+        .ta-question-text { font-size: 0.95rem; }
+        .led-panel h1 { font-size: 0.9rem; }
+    }
+    
+    @media print {
+      body, html { background: white !important; color: black !important; margin: 0; padding: 20px; }
+      .no-print { display: none !important; } .print-only { display: block !important; }
+      body > *:not(.container), .container > .screen:not(#leaderboard), .popup-overlay, #leaderboard h2:not(.print-only) { display: none !important; }
+      #leaderboard { display: block !important; position: static; height: auto; overflow: visible; opacity: 1 !important; transform: none !important; padding: 0; }
+      .leaderboard-table { width: 100%; color: black; border: 1px solid #666; box-shadow: none; }
+      .leaderboard-table th, .leaderboard-table td { color: black !important; background: white !important; border: 1px solid #999; padding: 8px; }
+      .leaderboard-table th { background-color: #f0f0f0 !important; font-weight: bold; }
+      .leaderboard-table strong { color: black !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="background-canvas"></canvas>
+
+  <audio id="click-sound" src="https://cdn.jsdelivr.net/gh/zafir-z/audio-files/click-sound.mp3" preload="auto"></audio>
+  <audio id="boom-sound" src="https://cdn.jsdelivr.net/gh/zafir-z/audio-files/correct-answer.mp3" preload="auto"></audio>
+  <audio id="buzzer-sound" src="https://cdn.jsdelivr.net/gh/zafir-z/audio-files/wrong-answer.mp3" preload="auto"></audio>
+  <audio id="win-sound" src="https://cdn.jsdelivr.net/gh/zafir-z/audio-files/win-sound.mp3" preload="auto"></audio>
+
+  <div class="header no-print">
+    <div class="led-panel">
+        <h1>KUIZ HUKUM MAD & TAJWID</h1>
+    </div>
+  </div>
+  
+  <div class="container">
+    
+    <!-- Login Screen -->
+    <div id="login-screen" class="screen active">
+        <div class="game-ui-panel" style="background: linear-gradient(180deg, #4a143c, #2c0a23); border-color: #ad1457;">
+            <div class="corner-tl"></div> <div class="corner-tr"></div>
+            <div class="game-ui-header"><span>LOGIN</span></div>
+            
+            <div class="loading-spinner" id="login-loader"></div>
+            <div id="login-msg" class="login-status" style="color: var(--accent);">Selamat Datang!</div>
+
+            <div class="input-group">
+                <input type="text" id="login-username" class="input-field" placeholder="Username" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <input type="password" id="login-password" class="input-field" placeholder="Password">
+            </div>
+
+            <div class="menu-list">
+                <button class="game-ui-button" onclick="handleLogin()" style="background: linear-gradient(145deg, var(--primary), #c2185b);">🔐 LOG MASUK</button>
+                <button class="game-ui-button" onclick="handleRegister()" style="background: linear-gradient(145deg, var(--latihan), #7b1fa2);">📝 DAFTAR BARU</button>
+                <div style="height: 1px; background: rgba(255,255,255,0.3); margin: 5px 0;"></div>
+                <button class="game-ui-button" onclick="handleGuest()" style="background: linear-gradient(145deg, #607d8b, #455a64);">👤 GUEST MODE</button>
+            </div>
+            <div class="corner-bl"></div> <div class="corner-br"></div>
+        </div>
+    </div>
+
+    <!-- Menu Screen -->
+    <div id="menu" class="screen">
+        <div id="user-display" class="user-badge">Guest</div>
+        <div class="game-ui-panel" style="background: linear-gradient(180deg, #f06292, #e91e63); border-color: #ad1457;">
+            <div class="corner-tl"></div>
+            <div class="corner-tr"></div>
+            <div class="game-ui-header" style="background: linear-gradient(180deg, #ba68c8, #9c27b0); border-color: #7b1fa2;"><span>MENU UTAMA</span></div>
+            <div class="menu-list">
+                <button class="game-ui-button" onclick="showLatihanMenu()">📚 <span>MODUL TAJWID</span></button>
+                <button class="game-ui-button" onclick="setMode('2pemain')">👥 <span>2 PEMAIN (TIC-TAC-TOE)</span></button>
+                <button class="game-ui-button" onclick="setMode('timeAttack')" style="background: linear-gradient(145deg, #ff9800, #f57c00); border-color: #e65100;">⏱️ <span>TIME ATTACK (10 SOALAN)</span></button>
+                <button class="game-ui-button" onclick="showLeaderboard()">🏆 <span>LEADERBOARD</span></button>
+                <button class="game-ui-button" onclick="showFeedbackMenu()">💬 <span>MAKLUM BALAS</span></button>
+                <button class="game-ui-button" onclick="logout()" style="background: linear-gradient(145deg, #c62828, #b71c1c); border-color: #8e0000;">🚪 <span>KELUAR</span></button>
+            </div>
+            <div class="corner-bl"></div>
+            <div class="corner-br"></div>
+        </div>
+    </div>
+
+    <div id="latihan-menu" class="screen is-scrollable">
+        <h2 style="font-size: 1.5rem; margin-bottom: 20px; flex-shrink: 0;">Modul Tajwid</h2>
+        <div class="menu-list" style="gap: 12px; width: 90%; max-width: 340px;">
+            <button onclick="showNunMatiPopup()">📚 HUKUM NUN MATI & TANWIN</button>
+            <button onclick="showMimMatiPopup()">📚 HUKUM MIM MATI</button>
+            <button onclick="showMadPopup()">📚 HUKUM MAD</button>
+        </div>
+        <div style="margin-top: 20px; width: 75%; max-width: 300px; flex-shrink: 0;">
+             <button onclick="goBackToMainMenu()">🔙 Kembali ke Menu Utama</button>
+        </div>
+    </div>
+    
+    <div id="name-input" class="screen">
+        <h2 style="font-size: 1.2rem; margin-bottom:15px;">Masukkan Nama Pemain</h2>
+        <input id="playerX" placeholder="Nama Pemain 1" maxlength="15" class="input-field" style="margin-bottom: 10px;">
+        <input id="playerO" placeholder="Nama Pemain 2" maxlength="15" class="input-field" style="margin-bottom: 20px;">
+        <button onclick="startGame()">🎯 Mula</button>
+    </div>
+
+    <div id="game" class="screen">
+      <div class="game-content">
+        <div class="game-top"> <div id="scoreboard"></div> <div id="turn-indicator-game" style="margin-top: 15px;"></div> </div>
+        
+        <div class="game-middle"> 
+            <!-- Tic Tac Toe Board -->
+            <div class="board" id="board"></div> 
+            
+            <!-- Time Attack UI Inline (Replaces Popup) -->
+            <div id="time-attack-ui">
+                <div class="ta-header">
+                    <div class="ta-info">
+                        <div class="ta-label">SOALAN</div>
+                        <div class="ta-value" id="ta-question-count">1/10</div>
+                    </div>
+                    <div class="ta-timer-display" id="ta-timer">⏱️ 15</div>
+                </div>
+
+                <div class="ta-question-area">
+                    <div class="ta-question-text" id="ta-question-text">Soalan akan muncul di sini...</div>
+                </div>
+
+                <div class="ta-options-grid" id="ta-options">
+                    <button class="ta-option" onclick="selectAnswer(0)">Option A</button>
+                    <button class="ta-option" onclick="selectAnswer(1)">Option B</button>
+                    <button class="ta-option" onclick="selectAnswer(2)">Option C</button>
+                    <button class="ta-option" onclick="selectAnswer(3)">Option D</button>
+                </div>
+                
+                <div class="ta-footer" style="margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;">
+                    <div style="margin-bottom:10px;">JAWAPAN BETUL: <span id="ta-score-count" style="color:var(--correct); font-weight:bold;">0</span></div>
+                    <button type="button" onclick="forceExitGame()" style="background: linear-gradient(145deg, #c62828, #b71c1c); width: 100%; border: 2px solid #8e0000; padding: 8px;">🚪 Keluar Permainan</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-bottom"> <button onclick="goBackToMainMenu()">🔙 Kembali ke Menu</button> </div>
+      </div>
+    </div>
+
+    <div id="leaderboard" class="screen">
+        <h2 class="no-print" style="font-size: 1.5rem; margin: 15px 0;">🏆 Leaderboard 🏆</h2>
+        <h2 class="print-only">Laporan Leaderboard - Kuiz Hukum Tajwid</h2>
+        <div id="leaderboard-loading" style="display:none; color: var(--accent); margin: 10px;">Memuat turun data...</div>
+        <div id="leaderboard-table-container" style="flex: 1; overflow-y: auto; width: 100%; display: flex; justify-content: center;">
+            <table class="leaderboard-table">
+                <thead id="leaderboard-thead"><tr><th>#</th><th>Perlawanan</th><th>Skor</th><th>Analisis</th><th>Padam</th></tr></thead>
+                <tbody id="leaderboard-list"></tbody>
+            </table>
+        </div>
+        <div class="no-print" style="margin: 15px 0; width: 85%; max-width: 320px; display: flex; flex-direction: column; gap: 10px;">
+            <button onclick="printLeaderboard()" style="background: var(--latihan);">🖨️ Cetak / Simpan PDF</button>
+            <button onclick="clearLeaderboard()" style="background: var(--wrong);">Padam Semua Rekod</button>
+            <button onclick="goBackToMainMenu()" style="margin-top: 10px;">🔙 Kembali</button>
+        </div>
+    </div>
+    
+    <div id="feedback-menu" class="screen">
+      <div class="game-ui-panel" style="background: linear-gradient(180deg, #f06292, #e91e63); border-color: #ad1457;">
+          <div class="corner-tl"></div> <div class="corner-tr"></div>
+          <div class="game-ui-header" style="background: linear-gradient(180deg, #ba68c8, #9c27b0); border-color: #7b1fa2;"><span>MAKLUM BALAS</span></div>
+          <div class="menu-list">
+              <button class="game-ui-button" onclick="showAddFeedbackScreen()">➕ <span>Tambah Maklum Balas</span></button>
+              <button class="game-ui-button" onclick="showViewFeedbackScreen()">👀 <span>Lihat Maklum Balas</span></button>
+          </div>
+          <div style="margin-top: 20px; width: 100%;">
+              <button class="game-ui-button" onclick="goBackToMainMenu()" style="background: linear-gradient(180deg, #ff80ab, #f48fb1); border-color: #ec407a;">🔙 <span>Kembali</span></button>
+          </div>
+          <div class="corner-bl"></div> <div class="corner-br"></div>
+      </div>
+    </div>
+
+    <div id="add-feedback-screen" class="screen">
+        <h2 style="font-size: 1.5rem; margin-bottom: 15px;">Tambah Maklum Balas</h2>
+        <div style="width: 85%; max-width: 320px; display: flex; flex-direction: column; gap: 15px;">
+            <input id="feedback-name" placeholder="Nama Anda" maxlength="20" class="input-field">
+            <textarea id="feedback-message" placeholder="Tulis maklum balas anda di sini..." rows="5" class="input-field" style="resize: vertical; text-align: left;"></textarea>
+            <button onclick="saveFeedback()" style="background: var(--latihan);">💾 Hantar</button>
+            <button onclick="showFeedbackMenu()" style="background: linear-gradient(145deg, #ff80ab, #f06292);">🔙 Kembali</button>
+        </div>
+    </div>
+
+    <div id="view-feedback-screen" class="screen">
+        <h2 style="font-size: 1.5rem; margin: 15px 0;">💬 Senarai Maklum Balas 💬</h2>
+        <div id="feedback-list-container" style="flex: 1; overflow-y: auto; width: 90%; max-width: 340px; background: rgba(0,0,0,0.2); border-radius: 15px; padding: 15px; margin-bottom: 15px;"></div>
+        <div style="margin-bottom: 15px; width: 75%; max-width: 300px; display: flex; flex-direction: column; gap: 10px;">
+            <button onclick="clearAllFeedback()" style="background: var(--wrong);">Padam Semua</button>
+            <button onclick="showFeedbackMenu()" style="background: linear-gradient(145deg, #ff80ab, #f06292);">🔙 Kembali</button>
+        </div>
+    </div>
+  </div>
+
+  <!-- QUIZ POPUP (ONLY FOR TIC TAC TOE NOW) -->
+  <div id="quiz-popup" class="popup-overlay no-print">
+    <div class="popup-content quiz-popup-content">
+        <div id="quiz-timer"></div>
+        <div id="quiz-turn-indicator"></div> 
+        <button id="quiz-audio-player" class="game-ui-button">🔊 Dengar Sebutan</button>
+        <div class="quiz-question" id="quiz-popup-question"></div>
+        <div class="quiz-options" id="quiz-options">
+            <button class="quiz-option" onclick="selectAnswer(0)"></button>
+            <button class="quiz-option" onclick="selectAnswer(1)"></button>
+            <button class="quiz-option" onclick="selectAnswer(2)"></button>
+            <button class="quiz-option" onclick="selectAnswer(3)"></button>
+        </div>
+        <!-- EXIT BUTTON FOR TTT -->
+        <button type="button" onclick="forceExitGame()" style="background: linear-gradient(145deg, #c62828, #b71c1c); margin-top: 15px; width: 100%; border: 2px solid #8e0000;">🚪 Keluar Permainan</button>
+    </div>
+  </div>
+
+  <!-- EXPLANATION POPUP -->
+  <div id="explanation-popup" class="popup-overlay no-print">
+      <div class="popup-content">
+          <div class="popup-icon" id="explanation-icon"></div>
+          <div class="popup-title" id="explanation-title"></div>
+          <div class="popup-message" id="explanation-message"></div>
+          <button id="explanation-continue-btn">Teruskan</button>
+      </div>
+  </div>
+  
+  <!-- GAME STATUS POPUPS -->
+  <div id="round-popup" class="popup-overlay no-print"><div class="popup-content"><div class="popup-icon" id="round-popup-icon"></div><div class="popup-title" id="popup-title"></div><div class="popup-message" id="popup-message"></div></div></div>
+  <div id="match-popup" class="popup-overlay no-print"><div class="popup-content" style="background: linear-gradient(160deg, var(--accent), #ff8f00);"><div class="popup-icon">🏆</div><div class="popup-title" id="match-popup-title" style="color: var(--dark);"></div><div class="popup-message" id="match-popup-message" style="color: var(--dark);"></div></div></div>
+
+  <!-- ANALYSIS POPUP (UPDATED) -->
+  <div id="analysis-popup" class="popup-overlay no-print">
+    <div class="popup-content" style="max-width: 340px;">
+        <h3 class="popup-title" style="font-size: 1.2rem;">Analisis Perlawanan</h3>
+        <!-- Container ini boleh scroll jika kandungan banyak -->
+        <div id="analysis-details"></div>
+        <button onclick="document.getElementById('analysis-popup').classList.remove('active')" style="background: var(--secondary);">Tutup</button>
+    </div>
+  </div>
+  
+  <!-- POP-UP HUKUM NUN MATI (LENGKAP) -->
+  <div id="nun-mati-popup" class="popup-overlay no-print">
+    <div class="popup-content">
+        <h3 class="popup-title">📚 HUKUM NUN MATI & TANWIN</h3>
+        <div class="scrollable-content">
+            <p>Apabila Nun Mati (نْ) atau Tanwin (ــًــٍــٌ) bertemu dengan huruf hijaiyah, ia terbahagi kepada 4 hukum:</p>
+            <h4>1. Izhar Halqi (إظهار حلقي)</h4>
+            <p><strong>Maksud:</strong> Apabila Nun mati atau Tanwin bertemu dengan salah satu huruf Izhar Halqi. Cara Bacaan:Bunyi nun dibaca dengan jelas dan nyata.<br><strong>Huruf (6):</strong> ء ه ع ح غ خ ا </p>
+            
+            <h4>2. Idgham (إدغام)</h4>
+            <p><strong>Maksud:</strong> Memasukkan sesuatu. Terbahagi dua:<br>
+            <strong>- Ma'al Ghunnah (dengung):</strong>   Apabila Nun mati atau Tanwin bertemu dengan salah satu huruf Idgham Ma'al Ghunnah. Cara Bacaan  : Memasukkan bunyi Nun dengan huruf selepasnya beserta dengung. Huruf (4): ي ن م و<br>
+            <strong>- Bila Ghunnah (tanpa dengung):</strong> Apabila Nun mati atau Tanwin bertemu dengan salah satu huruf Idgham Bila Ghunnah. Cara Bacaan  : Memasukkan bunyi Nun dengan huruf selepasnya tanpa dengung. Huruf (2): ل ر</p>
+
+            <h4>3. Iqlab (إقلاب)</h4>
+            <p><strong>Maksud:</strong> Apabila Nun mati atau Tanwin bertemu dengan huruf Ba. Cara Bacaan  : Menukarkan bunyi Nun kepada Mim serta dengung.<br><strong>Huruf (1):</strong> ب</p>
+
+            <h4>4. Ikhfa' Haqiqi (إخفاء حقيقي)</h4>
+            <p><strong>Maksud:</strong> Apabila Nun mati atau Tanwin bertemu dengan huruf Ikhfa' Haqiqi. Cara Bacaan : Bunyi Nun dibaca dengan Idgham berserta dengung.<br><strong>Huruf (15):</strong> ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك</p>
+        </div>
+        <button onclick="document.getElementById('nun-mati-popup').classList.remove('active')" style="background: var(--secondary); margin-top: 15px;">Faham!</button>
+    </div>
+  </div>
+  
+  <!-- POP-UP HUKUM MIM MATI (LENGKAP) -->
+  <div id="mim-mati-popup" class="popup-overlay no-print">
+    <div class="popup-content">
+        <h3 class="popup-title">📚 HUKUM MIM MATI</h3>
+        <div class="scrollable-content">
+            <p>Apabila Mim Mati (مْ) bertemu dengan huruf hijaiyah, ia terbahagi kepada 3 hukum:</p>
+            <h4>1. Ikhfa' Syafawi (إخفاء شفوي)</h4>
+            <p><strong>Maksud:</strong> Apabila Mim mati bertemu dengan huruf Ba. Cara Bacaan: Didengungkan dengan dua harakat dalam keadaan bibir tertutup.<br><strong>Huruf (1):</strong> ب</p>
+
+            <h4>2. Idgham Mithlain (إدغام مثلين)</h4>
+            <p><strong>Maksud:</strong> Apabila Mim mati bertemu dengan huruf Mim. Cara Bacaan: Wajib mengidghamkan huruf Mim yang pertama ke dalam huruf Mim yang kedua selama dua harakat.<br><strong>Huruf (1):</strong> م</p>
+
+            <h4>3. Izhar Syafawi (إظهار شفوي)</h4>
+            <p><strong>Maksud:</strong> Apabila Mim mati bertemu dengan huruf Hijaiyah kecuali Mim dan Ba. Cara Bacaan: Dibaca jelas tanpa dengung.<br><strong>Huruf (26):</strong> Baki huruf selain ب dan م.</p>
+        </div>
+        <button onclick="document.getElementById('mim-mati-popup').classList.remove('active')" style="background: var(--secondary); margin-top: 15px;">Faham!</button>
+    </div>
+  </div>
+
+  <!-- POP-UP HUKUM MAD (LENGKAP & DIKEMASKINI DENGAN DEFINISI) -->
+  <div id="mad-popup" class="popup-overlay no-print">
+    <div class="popup-content">
+        <h3 class="popup-title">📚 HUKUM MAD</h3>
+        
+        <div id="mad-menu-content">
+            <p style="margin-bottom: 20px; font-size: 0.9rem;"><strong>Mad (المد)</strong> bermaksud memanjangkan suara. Ia terbahagi kepada dua kategori utama.</p>
+            <div class="menu-list" style="gap: 12px;">
+                <button class="mad-menu-button" onclick="showMadDetail('asli')">MAD ASLI / TAB'IE</button>
+                <button class="mad-menu-button" onclick="showMadDetail('farie')">MAD FAR'IE</button>
+            </div>
+        </div>
+        
+        <!-- MAD ASLI: DENGAN PENERANGAN & 2 CONTOH -->
+        <div id="mad-asli-content" class="scrollable-content" style="display: none;">
+            <h4>1. Mad Asli / Mad Tab'ie (مد أصلي)</h4>
+            
+            <h5>Alif (ا) didahului Fathah (ــَـ)</h5>
+            <p class="mad-desc">Apabila huruf Alif mati dan huruf sebelumnya berbaris atas.</p>
+
+            <div class="quran-example-container"> <div class="quran-example">مَـٰلِكِ يَوْمِ ٱلدِّينِ</div> <button class="audio-play-btn" onclick="playQuranAudio('https://everyayah.com/data/Mishary_Rashid_Alafasy_128kbps/001004.mp3')">🔊</button> </div>
+            
+            <div class="quran-example-container"> <div class="quran-example">   خَلَقَ <span style="color: rgb(76, 69, 200);">ٱلْإِنسَـٰنَ</span> مِنْ عَلَقٍ </div> 
+            <audio id="audio13" src="mad_fathah.mp3"></audio>
+            <button class="audio-play-btn" onclick="document.getElementById('audio13').play()">🔊</button></div>            
+
+
+<h5>Wau (و) didahului Dhammah (ــُـ)</h5>
+            <p class="mad-desc">Apabila huruf Wau mati dan huruf sebelumnya berbaris depan.</p>
+
+            <div class="quran-example-container"> <div class="quran-example"> وَلَآ أَنتُمْ <span style="color: rgb(76, 69, 200);">عَـٰبِدُونَ</span>  مَآ أَعْبُدُ</div> 
+            <audio id="audio16" src="mad_dammah.mp3"></audio>
+            <button class="audio-play-btn" onclick="document.getElementById('audio16').play()">🔊</button></div>            
+            
+            <div class="quran-example-container"> <div class="quran-example">أُو۟لَـٰٓئِكَ هُمُ ٱلْمُفْلِحُونَ</div> 
+            <button class="audio-play-btn" onclick="playQuranAudio('https://everyayah.com/data/Mishary_Rashid_Alafasy_128kbps/002005.mp3')">🔊</button> </div>
+            
+
+
+
+            <h5>Ya (ي) didahului Kasrah (ــِـ)</h5>
+            <p class="mad-desc">Apabila huruf Ya mati dan huruf sebelumnya berbaris bawah.</p>
+
+            <div class="quran-example-container"> <div class="quran-example"> <span style="color: rgb(76, 69, 200);">ٱلَّذِى</span> عَلَّمَ بِٱلْقَلَمِ    </div> 
+            <audio id="audio14" src="mad_kasrah_1.mp3"></audio>
+            <button class="audio-play-btn" onclick="document.getElementById('audio14').play()">🔊</button></div>            
+            
+            <div class="quran-example-container"> <div class="quran-example">فِى <span style="color: rgb(76, 69, 200);">جِيدِهَا</span>  حَبْلٌۭ مِّن مَّسَدٍۭ   </div> 
+            <audio id="audio15" src="mad_kasrah_2.mp3"></audio>
+            <button class="audio-play-btn" onclick="document.getElementById('audio15').play()">🔊</button></div>            
+
+            <p><strong>Panjang bacaan:</strong> Wajib <strong>2 harakat</strong>.</p>
+            <button onclick="showMadDetail('menu')" style="background: var(--secondary); margin-top: 15px;">🔙 Kembali</button>
+
+        </div>
+
+        <!-- MAD FAR'IE: DENGAN PENERANGAN & 2 CONTOH -->
+        <div id="mad-farie-content" class="scrollable-content" style="display: none;">
+            <h4>2. Mad Far'ie (مد فرعي)</h4>
+            <p>Memanjangkan suara pada huruf Mad yang bertemu selepasnya huruf <strong>Hamzah (ء)</strong>, atau huruf lain yang bertanda <strong>Sukun (ـْـ)</strong>.</p>
+            
+            <h5>Mad Wajib Muttasil (4/5 harakat)</h5>
+            <p class="mad-desc">Huruf Mad bertemu Hamzah dalam satu kalimah.</p>
+
+  <div class="quran-example-container"><div class="quran-example"> إِذَا <span style="color: rgb(76, 69, 200);">جَآءَ</span> نَصْرُ ٱللَّهِ وَٱلْفَتْحُ</div>
+  <audio id="audio1" src="mad_wajib_muttasil_1.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio1').play()">🔊</button></div>
+
+  <div class="quran-example-container"> <div class="quran-example">إِۦلَـٰفِهِمْ رِحْلَةَ <span style="color: rgb(76, 69, 200);">ٱلشِّتَآءِ</span> وَٱلصَّيْفِ</div> 
+  <audio id="audio2" src="mad_wajib_muttasil_2.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio2').play()">🔊</button></div>
+            
+            <h5>Mad Jaiz Munfasil (4/5 harakat)</h5>
+            <p class="mad-desc">Huruf Mad bertemu Hamzah dalam dua kalimah berasingan.</p>
+
+  <div class="quran-example-container"> <div class="quran-example"> <span style="color: rgb(76, 69, 200);">إِنَّآ أَنزَلْنَـٰهُ</span> فِى لَيْلَةِ ٱلْقَدْرِ </div> 
+  <audio id="audio3" src="mad_jaiz_munfasil_1.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio3').play()">🔊</button></div>
+
+  <div class="quran-example-container"> <div class="quran-example"> <span style="color: rgb(76, 69, 200);">وَمَآ أَدْرَىٰكَ</span> مَا لَيْلَةُ ٱلْقَدْرِ </div> 
+  <audio id="audio4" src="mad_jaiz_munfasil_2.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio4').play()">🔊</button></div>
+
+            <h5>Mad 'Aridh Lissukun (2/4/6 harakat)</h5>
+           <p class="mad-desc">Huruf Mad bertemu huruf hijaiyah diakhir kalimah dan dibaca secara waqaf (berhenti).</p>
+
+<div class="quran-example-container">
+  <div class="quran-example">رَبِّ <span style="color: rgb(76, 69, 200);">ٱلْعَـٰلَمِينَ</span></div>
+  <audio id="audio5" src="mad_arid_lissukun_2.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio5').play()">🔊</button>
+</div>
+
+<div class="quran-example-container">
+  <div class="quran-example">وَلَا <span style="color: rgb(76, 69, 200);">ٱلضَّآلِّينَ</span></div>
+  <audio id="audio6" src="mad_arid_lissukun_1.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio6').play()">🔊</button>
+</div>
+
+            <h5>Mad Badal (2 harakat)</h5>
+           <p class="mad-desc">Huruf Hamzah bertemu dengan huruf Mad dalam satu kalimah.</p>
+
+<div class="quran-example-container">
+  <div class="quran-example"> ٱلَّذِىٓ أَطْعَمَهُم مِّن جُوعٍۢ  <span style="color: rgb(76, 69, 200);">وَءَامَنَهُم</span>  مِّنْ خَوْفٍۭ </div>
+  <audio id="audio7" src="mad_badal_2.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio7').play()">🔊</button>
+</div>
+
+<div class="quran-example-container">
+  <div class="quran-example">وَمَا تَفَرَّقَ ٱلَّذِينَ <span style="color: rgb(76, 69, 200);">أُوتُوا۟</span> ٱلْكِتَـٰب </div>
+  <audio id="audio8" src="mad_badal_1.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio8').play()">🔊</button>
+</div>
+
+            <h5>Mad Lin (2/4/6 harakat)</h5>
+            <p class="mad-desc">Huruf Lin, Wau atau Ya bertanda sukun, sebelumnya berbaris atas, dan dibaca waqaf.</p>
+
+<div class="quran-example-container">
+  <div class="quran-example">مِّنْ <span style="color: rgb(76, 69, 200);">خَوْفٍۭ</span></div>
+  <audio id="audio9" src="mad_lin_1.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio9').play()">🔊</button>
+</div>
+
+<div class="quran-example-container">
+  <div class="quran-example"> لِإِيلَـٰفِ <span style="color: rgb(76, 69, 200);">قُرَيْشٍ</span></div>
+  <audio id="audio10" src="mad_lin_2.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio10').play()">🔊</button>
+</div>
+            <h5>Mad Iwad (Dibaca baris satu di atas, 2 harakat)</h5>
+            <p class="mad-desc">Huruf mad yang berbaris dua diatas dibaca dengan baris satu diatas ketika waqaf.</p>
+
+<div class="quran-example-container">
+  <div class="quran-example"> فَسَبِّحْ بِحَمْدِ رَبِّكَ وَٱسْتَغْفِرْهُ ۚ إِنَّهُۥ كَانَ <span style="color: rgb(76, 69, 200);">تَوَّابًۢا</span></div>
+  <audio id="audio11" src="mad_iwad_2.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio11').play()">🔊</button>
+</div>
+
+<div class="quran-example-container">
+  <div class="quran-example"> وَرَأَيْتَ ٱلنَّاسَ يَدْخُلُونَ فِى دِينِ ٱللَّهِ <span style="color: rgb(76, 69, 200);">أَفْوَاجًۭا</span></div>
+  <audio id="audio12" src="mad_iwad_1.mp3"></audio>
+  <button class="audio-play-btn" onclick="document.getElementById('audio12').play()">🔊</button>
+</div>
+
+            <button onclick="showMadDetail('menu')" style="background: var(--secondary); margin-top: 15px;">🔙 Kembali</button>
+        </div>
+        
+        <button id="mad-popup-close-btn" onclick="closeMadPopup()" style="background: var(--secondary); margin-top: 15px;">Tutup</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIGURATION - MASUKKAN URL ANDA DI SINI
+    // ==========================================
+    // CONTOH: "https://script.google.com/macros/s/AKfycbx.../exec"
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw9boPImuaVAPEqqU-k0VkCjYNv6DXXhriRx4fzMdIokmHWE7RT2W2uSNsL5_O3TZW0/exec"; 
+    
+    // --- USER SESSION & LOGIN LOGIC ---
+    let currentUser = null; 
+    let isGuest = false;
+    let currentLeaderboardData = []; // Untuk menyimpan data leaderboard bagi paparan analisis
+
+    function setLoader(active) { document.getElementById('login-loader').style.display = active ? 'block' : 'none'; }
+    function setMsg(msg, color = '#fff') { const el = document.getElementById('login-msg'); el.textContent = msg; el.style.color = color; }
+
+    function handleGuest() {
+        playSound('click');
+        currentUser = "Guest";
+        isGuest = true;
+        updateUserDisplay();
+        showScreen('menu');
+    }
+
+    function updateUserDisplay() {
+        document.getElementById('user-display').textContent = isGuest ? "Mod Tetamu" : `Pemain: ${currentUser}`;
+    }
+
+    function logout() {
+        playSound('click');
+        currentUser = null;
+        isGuest = false;
+        document.getElementById('login-username').value = "";
+        document.getElementById('login-password').value = "";
+        setMsg("Sila Log Masuk");
+        showScreen('login-screen');
+    }
+
+    function handleLogin() {
+        const u = document.getElementById('login-username').value.trim();
+        const p = document.getElementById('login-password').value.trim();
+        
+        if (!u || !p) { setMsg("Masukkan username & password!", "var(--wrong)"); return; }
+        if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("PASTE_URL") || GOOGLE_SCRIPT_URL.includes("LETAK_URL")) { 
+            alert("URL Apps Script belum disetkan dalam kod HTML! Sila ikut arahan deploy."); 
+            setMsg("Error: URL Script belum diset", "var(--wrong)");
+            return; 
+        }
+
+        playSound('click'); setLoader(true); setMsg("Sedang menyemak...", "var(--accent)");
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'login', username: u, password: p })
+        })
+        .then(res => res.json())
+        .then(data => {
+            setLoader(false);
+            if (data.status === 'success') {
+                currentUser = data.username; isGuest = false;
+                updateUserDisplay(); showScreen('menu');
+            } else {
+                setMsg("Login Gagal: " + (data.message || "Error"), "var(--wrong)"); playSound('buzzer');
+            }
+        })
+        .catch(err => { setLoader(false); setMsg("Ralat sambungan internet", "var(--wrong)"); console.error(err); });
+    }
+
+    function handleRegister() {
+        const u = document.getElementById('login-username').value.trim();
+        const p = document.getElementById('login-password').value.trim();
+        
+        if (!u || !p) { setMsg("Masukkan username & password utk daftar!", "var(--wrong)"); return; }
+        if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("PASTE_URL") || GOOGLE_SCRIPT_URL.includes("LETAK_URL")) { 
+            alert("Sila setkan URL Apps Script!"); 
+            return; 
+        }
+
+        playSound('click'); setLoader(true); setMsg("Mendaftar...", "var(--accent)");
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'register', username: u, password: p })
+        })
+        .then(res => res.json())
+        .then(data => {
+            setLoader(false);
+            if (data.status === 'success') {
+                setMsg("Berjaya Daftar! Sila Login.", "var(--correct)"); playSound('boom');
+            } else {
+                setMsg("Gagal: " + data.message, "var(--wrong)"); playSound('buzzer');
+            }
+        })
+        .catch(err => { setLoader(false); setMsg("Ralat sambungan internet", "var(--wrong)"); });
+    }
+
+    // --- GAME LOGIC & VARIABLES ---
+    let board, currentPlayer, currentIndex, currentQuestion, timer, quizTimer, quizTimeLeft, scores, names, mode, gameEnded, wrongAnswers, currentQuizAudio, availableQuestions;
+    let gameLoopTimeout; // Global variable for timeouts
+    const WINNING_SCORE = 3;
+    
+    // Time Attack Variables
+    let timeAttackState = {
+        currentQuestionNum: 0,
+        maxQuestions: 10,
+        scores: { X: 0, O: 0 },
+        turn: 'X'
+    };
+
+    let currentQuranAudio = null;
+
+    const DOMElements = {
+        screens: document.querySelectorAll('.screen'),
+        board: document.getElementById('board'),
+        scoreboard: document.getElementById('scoreboard'),
+        quizPopup: document.getElementById('quiz-popup'),
+        quizQuestion: document.getElementById('quiz-popup-question'),
+        quizOptions: document.getElementById('quiz-options').children,
+        quizTimer: document.getElementById('quiz-timer'),
+        quizAudioPlayer: document.getElementById('quiz-audio-player'),
+        roundPopup: { overlay: document.getElementById('round-popup'), icon: document.getElementById('round-popup-icon'), title: document.getElementById('popup-title'), message: document.getElementById('popup-message') },
+        matchPopup: { overlay: document.getElementById('match-popup'), title: document.getElementById('match-popup-title'), message: document.getElementById('match-popup-message') },
+        explanationPopup: {
+            overlay: document.getElementById('explanation-popup'), icon: document.getElementById('explanation-icon'), title: document.getElementById('explanation-title'), message: document.getElementById('explanation-message'), continueBtn: document.getElementById('explanation-continue-btn')
+        },
+        timeAttackUI: document.getElementById('time-attack-ui'),
+        taQuestionCount: document.getElementById('ta-question-count'),
+        taScoreCount: document.getElementById('ta-score-count'),
+        taTimer: document.getElementById('ta-timer'),
+        taQuestionText: document.getElementById('ta-question-text'),
+        taOptionsContainer: document.getElementById('ta-options')
+    };
+    
+    const sounds = {
+        click: document.getElementById('click-sound'), boom: document.getElementById('boom-sound'), buzzer: document.getElementById('buzzer-sound'), win: document.getElementById('win-sound')
+    };
+    
+    let audioUnlocked = false;
+    function unlockAudio() { if(audioUnlocked) return; Object.values(sounds).forEach(s => { s.play().catch(()=>{}); s.pause(); s.currentTime=0; }); audioUnlocked=true; }
+    function playSound(k) { if(audioUnlocked && sounds[k]) { sounds[k].currentTime=0; sounds[k].play().catch(()=>{}); } }
+    function vibrate(p) { if('vibrate' in navigator) navigator.vibrate(p); }
+
+    // --- FULL QUESTION DATABASE (FOKUS HUKUM MAD SAHAJA) ---
+    const allQuestions = [
+        { type: 'text', question: "Apakah maksud 'Mad' dari segi bahasa?", options: ["Menahan", "Memanjangkan", "Mendengung", "Menukar"], correct: 1, explanation: "Mad dari segi bahasa bermaksud 'memanjangkan' atau 'menambah'. Dari segi istilah, memanjangkan suara pada huruf Mad." },
+        { type: 'text', question: "Berapakah kadar panjang bacaan untuk Mad Asli?", options: ["2 harakat", "4 harakat", "6 harakat", "5 harakat"], correct: 0, explanation: "Mad Asli atau Mad Tab'ie dibaca dengan kadar 2 harakat sahaja." },
+        { type: 'text', question: "Mad Wajib Muttasil berlaku apabila huruf Mad bertemu Hamzah (ء) dalam...", options: ["Dua kalimah", "Satu kalimah", "Awal ayat", "Hujung ayat"], correct: 1, explanation: "Mad Wajib Muttasil berlaku apabila huruf Mad dan Hamzah bertemu dalam SATU kalimah yang sama." },
+        { type: 'text', question: "Apakah hukum bagi bacaan 'يَـٰٓأَيُّهَا' (Ya-Ayyuha)?", options: ["Mad Wajib Muttasil", "Mad Jaiz Munfasil", "Mad Badal", "Mad Lin"], correct: 1, explanation: "Ini adalah Mad Jaiz Munfasil kerana huruf Mad (pada Ya) dan Hamzah (pada Ayyuha) berada dalam DUA kalimah berasingan." },
+        { type: 'text', question: "Mad 'Aridh Lissukun dibaca 2, 4, atau 6 harakat apabila...", options: ["Bertemu Hamzah", "Waqaf (berhenti)", "Wasal (sambung)", "Bertemu Tasydid"], correct: 1, explanation: "Mad 'Aridh Lissukun terjadi apabila huruf Mad bertemu huruf sukun mendatang disebabkan waqaf (berhenti bacaan)." },
+        { type: 'text', question: "Pilih pernyataan yang BENAR mengenai Mad 'Iwad.", options: ["Berlaku pada Tanwin Fathah", "Berlaku pada Tanwin Kasrah", "Dibaca 4 harakat", "Berlaku di tengah ayat"], correct: 0, explanation: "Mad 'Iwad berlaku apabila berhenti (waqaf) pada huruf yang berbaris Tanwin Fathah (dua di atas), kecuali Ta' Marbutah." },
+        { type: 'text', question: "Apakah hukum bagi bacaan 'ءَامَنَّا' (Aamanna)?", options: ["Mad Asli", "Mad Badal", "Mad Lin", "Mad Far'ie"], correct: 1, explanation: "Ini adalah Mad Badal, di mana huruf Hamzah mendahului huruf Mad." },
+        { type: 'text', question: "Manakah antara berikut merupakan contoh Mad Lin?", options: ["قُرَيْشٍ", "نَسْتَعِينُ", "جَآءَ", "وَلَا ٱلضَّآلِّينَ"], correct: 0, explanation: "'Quraish' adalah contoh Mad Lin kerana huruf Ya mati didahului baris atas dan dibaca waqaf." },
+        { type: 'text', question: "Berapakah panjang bacaan Mad Lazim Kalimi Muthaqqal?", options: ["2 harakat", "4 harakat", "6 harakat", "Wajib"], correct: 2, explanation: "Mad Lazim (semua jenis) lazimnya dibaca dengan kadar 6 harakat." },
+        { type: 'text', question: "Huruf-huruf Mad ada tiga, iaitu...", options: ["Alif, Wau, Ya", "Alif, Lam, Mim", "Nun, Mim, Wau", "Ba, Ta, Tha"], correct: 0, explanation: "Huruf Mad adalah Alif (ا), Wau (و), dan Ya (ي)." },
+        { type: 'text', question: "Hukum 'Mad Silah Qasirah' dibaca dengan kadar...", options: ["2 harakat", "4 harakat", "6 harakat", "5 harakat"], correct: 0, explanation: "Mad Silah Qasirah (pendek) dibaca 2 harakat. Jika bertemu Hamzah, ia menjadi Mad Silah Towilah (panjang)." },
+        { type: 'text', question: "Mad Jaiz Munfasil boleh dibaca dengan kadar...", options: ["2 sahaja", "6 sahaja", "4 atau 5 harakat", "Wajib 6 harakat"], correct: 2, explanation: "Mad Jaiz Munfasil harus dibaca 4 atau 5 harakat mengikut Tariq Syatibi." },
+        { type: 'text', question: "Apakah hukum tajwid bagi perkataan 'ٱلضَّآلِّينَ'?", options: ["Mad Wajib Muttasil", "Mad Lazim Kalimi Muthaqqal", "Mad Lazim Kalimi Mukhaffaf", "Mad 'Aridh Lissukun"], correct: 1, explanation: "Ini adalah Mad Lazim Kalimi Muthaqqal kerana huruf Mad bertemu huruf bertasydid dalam satu kalimah." },
+        { type: 'text', question: "Mad Badal berlaku apabila...", options: ["Huruf Mad bertemu Hamzah", "Hamzah bertemu huruf Mad", "Huruf Mad bertemu Sukun", "Waqaf pada huruf Mad"], correct: 1, explanation: "Mad Badal unik kerana Hamzah (ء) datang SEBELUM huruf Mad, bukan selepasnya." },
+        { type: 'text', question: "Bacaan panjang pada huruf-huruf di permulaan surah (Fawatihul Suwar) dinamakan...", options: ["Mad Asli", "Mad Lazim Harfi", "Mad 'Iwad", "Mad Silah"], correct: 1, explanation: "Ia dinamakan Mad Lazim Harfi (Mukhaffaf atau Muthaqqal) bergantung pada ejaan huruf tersebut." }
+    ];
+
+    function showScreen(screenId) { DOMElements.screens.forEach(s => s.classList.remove('active')); document.getElementById(screenId).classList.add('active'); }
+    
+    function showNunMatiPopup() { playSound('click'); document.getElementById('nun-mati-popup').classList.add('active'); }
+    function showMimMatiPopup() { playSound('click'); document.getElementById('mim-mati-popup').classList.add('active'); }
+    function showMadPopup() { playSound('click'); document.getElementById('mad-popup').classList.add('active'); showMadDetail('menu'); }
+    
+    function showMadDetail(type) {
+        playSound('click');
+        const menu = document.getElementById('mad-menu-content'), asli = document.getElementById('mad-asli-content'), farie = document.getElementById('mad-farie-content'), closeBtn = document.getElementById('mad-popup-close-btn');
+        menu.style.display = 'none'; asli.style.display = 'none'; farie.style.display = 'none'; closeBtn.style.display = 'none';
+        if (type === 'asli') asli.style.display = 'block';
+        else if (type === 'farie') farie.style.display = 'block';
+        else { menu.style.display = 'block'; closeBtn.style.display = 'flex'; }
+    }
+    function closeMadPopup() { stopCurrentQuranAudio(); document.getElementById('mad-popup').classList.remove('active'); }
+
+    function stopCurrentQuranAudio() {
+        if (currentQuranAudio) { currentQuranAudio.pause(); currentQuranAudio.currentTime = 0; currentQuranAudio = null; document.querySelectorAll('.audio-play-btn').forEach(btn => btn.disabled = false); }
+    }
+    function playQuranAudio(src) {
+        stopCurrentQuranAudio();
+        const allAudioBtns = document.querySelectorAll('.audio-play-btn'); allAudioBtns.forEach(btn => btn.disabled = true);
+        currentQuranAudio = new Audio(src);
+        currentQuranAudio.play().catch(err => { console.error("Audio error", err); allAudioBtns.forEach(btn => btn.disabled = false); });
+        currentQuranAudio.onended = () => { allAudioBtns.forEach(btn => btn.disabled = false); currentQuranAudio = null; };
+        currentQuranAudio.onerror = () => { allAudioBtns.forEach(btn => btn.disabled = false); currentQuranAudio = null; };
+    }
+    
+    function showLatihanMenu() { playSound('click'); showScreen('latihan-menu'); }
+    
+    function setMode(selectedMode) {
+        playSound('click'); mode = selectedMode;
+        if (mode === '2pemain' || mode === 'timeAttack') showScreen('name-input'); 
+        else startGame(); // Fallback
+    }
+
+    function startGame() {
+        playSound('click');
+        names = { X: document.getElementById('playerX')?.value.trim() || 'Pemain 1', O: document.getElementById('playerO')?.value.trim() || 'Pemain 2' };
+        scores = { X: 0, O: 0 }; wrongAnswers = { X: [], O: [] }; availableQuestions = [...allQuestions];
+        
+        showScreen('game'); 
+
+        if (mode === 'timeAttack') {
+            // Setup Time Attack UI
+            DOMElements.board.style.display = 'none';
+            DOMElements.timeAttackUI.style.display = 'flex';
+            DOMElements.scoreboard.style.display = 'none'; // Hide standard scoreboard
+            
+            timeAttackState = { currentQuestionNum: 1, maxQuestions: 10, scores: { X: 0, O: 0 }, turn: 'X' };
+            
+            updateTimeAttackUI();
+            // Delay slightly to show screen then popup
+            gameLoopTimeout = setTimeout(() => {
+                 alert(`Giliran ${names.X} untuk menjawab 10 soalan!`);
+                 showQuizPopup();
+            }, 500);
+            
+        } else {
+            // Standard Tic Tac Toe
+            DOMElements.board.style.display = 'grid';
+            DOMElements.timeAttackUI.style.display = 'none';
+            DOMElements.scoreboard.style.display = 'block';
+            initializeRound();
+        }
+    }
+    
+    // --- FORCE STOP / EXIT GAME FUNCTION ---
+    function forceExitGame() {
+        // 1. Pause Timer temporarily to prevent background expiry race condition
+        clearInterval(quizTimer);
+        
+        if(confirm("Adakah anda pasti ingin berhenti bermain dan keluar?")) {
+             playSound('click');
+             
+             // 2. Clear all pending game flow and timers
+             clearTimeout(gameLoopTimeout);
+             clearInterval(quizTimer);
+             stopCurrentQuizAudio();
+             stopCurrentQuranAudio();
+             
+             // 3. Close specific quiz popups & overlays
+             document.getElementById('quiz-popup').classList.remove('active');
+             document.getElementById('explanation-popup').classList.remove('active');
+             document.getElementById('round-popup').classList.remove('active');
+             document.getElementById('match-popup').classList.remove('active');
+
+             // 4. Reset UI
+             showScreen('menu');
+        } else {
+            // User cancelled, resume timer
+            // Note: quizTimeLeft is global, so we just restart the interval decrementing it
+            updateTimerDisplay();
+            quizTimer = setInterval(() => {
+                quizTimeLeft--; 
+                updateTimerDisplay();
+                if (quizTimeLeft <= 0) { clearInterval(quizTimer); stopCurrentQuizAudio(); selectAnswer(-1); }
+            }, 1000);
+        }
+    }
+
+    // --- TIC TAC TOE LOGIC ---
+    function initializeRound() {
+      board = Array(9).fill(''); currentPlayer = 'X'; gameEnded = false; currentIndex = -1;
+      createBoard(); updateScoreboard();
+    }
+
+    function createBoard() {
+      DOMElements.board.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div'); cell.className = 'cell'; cell.dataset.index = i;
+        cell.addEventListener('click', () => cellClicked(i)); DOMElements.board.appendChild(cell);
+      }
+    }
+    function cellClicked(index) { if (board[index] || gameEnded || currentIndex !== -1) return; playSound('click'); currentIndex = index; showQuizPopup(); }
+    
+    // --- TIME ATTACK LOGIC ---
+    function updateTimeAttackUI() {
+        DOMElements.taQuestionCount.innerText = `${timeAttackState.currentQuestionNum} / ${timeAttackState.maxQuestions}`;
+        DOMElements.taScoreCount.innerText = timeAttackState.scores[timeAttackState.turn];
+        
+        document.getElementById('turn-indicator-game').innerText = `Giliran: ${names[timeAttackState.turn]}`;
+        document.getElementById('turn-indicator-game').className = timeAttackState.turn === 'X' ? 'turnX' : 'turnO';
+    }
+    
+    function renderInlineQuiz() {
+        // Populate the Inline UI elements
+        DOMElements.taQuestionText.textContent = currentQuestion.question;
+        
+        const optionsContainer = DOMElements.taOptionsContainer;
+        optionsContainer.innerHTML = ''; // Clear previous
+        
+        currentQuestion.options.forEach((optText, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'ta-option';
+            btn.textContent = optText;
+            btn.onclick = () => selectAnswer(idx);
+            optionsContainer.appendChild(btn);
+        });
+        
+        updateTimeAttackUI();
+        startQuizTimer();
+    }
+
+    function handleTimeAttackAnswer(isCorrect) {
+        // Logic to move to next question or switch turn
+        if (isCorrect) {
+            timeAttackState.scores[timeAttackState.turn]++;
+        }
+        
+        timeAttackState.currentQuestionNum++;
+        
+        if (timeAttackState.currentQuestionNum > timeAttackState.maxQuestions) {
+            // Turn Finished
+            if (timeAttackState.turn === 'X') {
+                // Switch to Player O
+                timeAttackState.turn = 'O';
+                timeAttackState.currentQuestionNum = 1;
+                updateTimeAttackUI();
+                
+                gameLoopTimeout = setTimeout(() => {
+                    alert(`Masa untuk ${names.O}! Jawab 10 soalan seterusnya.`);
+                    showQuizPopup();
+                }, 500);
+            } else {
+                // Both Finished
+                matchOver();
+            }
+        } else {
+            // Next Question same player
+            updateTimeAttackUI();
+            gameLoopTimeout = setTimeout(showQuizPopup, 500);
+        }
+    }
+
+    // --- SHARED GAME LOGIC ---
+    
+    function proceedToPlaceSymbol(isCorrect) {
+        // Called only in Tic Tac Toe mode
+        if (isCorrect) {
+            board[currentIndex] = currentPlayer;
+            const cell = DOMElements.board.children[currentIndex]; cell.textContent = currentPlayer; cell.classList.add('placed', currentPlayer);
+            const winningInfo = checkWinner();
+            if (winningInfo.winner) endRound(currentPlayer, winningInfo.pattern);
+            else if (board.every(c => c)) endRound('draw');
+            else switchPlayer();
+        } else switchPlayer();
+        currentIndex = -1;
+    }
+
+    function switchPlayer() {
+        currentPlayer = (currentPlayer === 'X') ? 'O' : 'X'; updateScoreboard();
+    }
+    function endRound(winner, pattern = []) {
+        gameEnded = true;
+        if (winner !== 'draw') { highlightWinningCells(pattern); scores[winner]++; }
+        updateScoreboard();
+        gameLoopTimeout = setTimeout(() => {
+             const { overlay, icon, title, message } = DOMElements.roundPopup;
+             if (winner === 'draw') { icon.textContent = '🤝'; title.textContent = 'Seri!'; message.textContent = 'Tiada pemenang.'; }
+             else { playSound('win'); vibrate([200, 50, 200]); icon.textContent = '👑'; title.textContent = `${names[winner]} Menang Pusingan!`; message.textContent = `Teruskan...`; }
+             overlay.classList.add('active');
+             gameLoopTimeout = setTimeout(() => {
+                 overlay.classList.remove('active');
+                 if (scores.X >= WINNING_SCORE || scores.O >= WINNING_SCORE) matchOver(); else initializeRound();
+             }, 2000);
+        }, 800);
+    }
+    
+    function checkWinner() {
+      const winPatterns = [ [0,1,2], [3,4,5], [6,7,8], [0,3,6], [1,4,7], [2,5,8], [0,4,8], [2,4,6] ];
+      for (const p of winPatterns) if (p.every(i => board[i] === currentPlayer)) return { winner: true, pattern: p };
+      return { winner: false, pattern: [] };
+    }
+
+    function updateScoreboard() { DOMElements.scoreboard.innerHTML = `<span class="playerX-score">${names.X}: ${scores.X}</span> | <span class="playerO-score">${names.O}: ${scores.O}</span>`; }
+    function highlightWinningCells(pattern) { pattern.forEach(index => DOMElements.board.children[index].classList.add('winning')); }
+    
+    function matchOver() {
+        let winner, titleText, msgText;
+        
+        if (mode === 'timeAttack') {
+            // Determine Time Attack Winner
+            if (timeAttackState.scores.X > timeAttackState.scores.O) winner = 'X';
+            else if (timeAttackState.scores.O > timeAttackState.scores.X) winner = 'O';
+            else winner = 'draw';
+            
+            titleText = winner === 'draw' ? "SERI!" : `${names[winner]} JUARA!`;
+            msgText = `Skor Akhir - ${names.X}: ${timeAttackState.scores.X} | ${names.O}: ${timeAttackState.scores.O}`;
+            
+            // Sync scores for leaderboard saving
+            scores.X = timeAttackState.scores.X;
+            scores.O = timeAttackState.scores.O;
+
+        } else {
+            // Tic Tac Toe Winner
+            winner = scores.X >= WINNING_SCORE ? 'X' : 'O';
+            titleText = `${names[winner]} JUARA!`;
+            msgText = `Tahniah! Kembali ke menu...`;
+        }
+
+        const { overlay, title, message } = DOMElements.matchPopup;
+        title.textContent = titleText; 
+        message.textContent = msgText;
+        
+        autoSaveMatchResult();
+        
+        overlay.classList.add('active'); 
+        if(winner !== 'draw') { playSound('win'); vibrate([500, 100, 500]); confetti({ particleCount: 150, spread: 90, origin: { y: 0.6 } }); }
+        gameLoopTimeout = setTimeout(() => { overlay.classList.remove('active'); showScreen('menu'); }, 4000);
+    }
+
+    function showQuizPopup() {
+      // Refresh questions if empty
+      if (availableQuestions.length === 0) availableQuestions = [...allQuestions];
+      
+      const questionIndex = Math.floor(Math.random() * availableQuestions.length);
+      currentQuestion = availableQuestions.splice(questionIndex, 1)[0];
+      
+      // Branching based on mode
+      if (mode === 'timeAttack') {
+          renderInlineQuiz();
+      } else {
+          // TIC TAC TOE MODE (POPUP)
+          DOMElements.quizQuestion.textContent = currentQuestion.question;
+          Array.from(DOMElements.quizOptions).forEach((option, i) => { option.textContent = currentQuestion.options[i]; option.className = 'quiz-option'; option.disabled = false; });
+          
+          const indicator = document.getElementById('quiz-turn-indicator');
+          indicator.textContent = `Giliran: ${names[currentPlayer]}`;
+          indicator.className = currentPlayer === 'X' ? 'turnX' : 'turnO';
+          
+          DOMElements.quizAudioPlayer.style.display = 'none'; 
+          DOMElements.quizPopup.classList.add('active'); 
+          startQuizTimer();
+      }
+    }
+    
+    function stopCurrentQuizAudio() { if (currentQuizAudio) { currentQuizAudio.pause(); currentQuizAudio.currentTime = 0; currentQuizAudio = null; } }
+
+    function selectAnswer(selectedIndex) {
+        clearInterval(quizTimer); stopCurrentQuizAudio();
+        
+        const isCorrect = selectedIndex === currentQuestion.correct;
+        
+        // Track wrong answers
+        let activePlayer = mode === 'timeAttack' ? timeAttackState.turn : currentPlayer;
+        if (!isCorrect && selectedIndex !== -1) {
+            const questionId = currentQuestion.question;
+            if (!wrongAnswers[activePlayer].some(q => q.id === questionId)) {
+                wrongAnswers[activePlayer].push({ id: questionId, question: currentQuestion.question, type: currentQuestion.type });
+            }
+        }
+        
+        // Handle Logic based on Mode
+        if (mode === 'timeAttack') {
+            // INLINE FEEDBACK FOR TIME ATTACK (NO POPUP)
+            const btns = DOMElements.taOptionsContainer.children;
+            for (let btn of btns) btn.disabled = true; // Disable buttons
+
+            if (isCorrect) {
+                playSound('boom');
+                btns[selectedIndex].classList.add('correct');
+            } else {
+                playSound('buzzer');
+                if (selectedIndex !== -1) btns[selectedIndex].classList.add('wrong');
+                // Highlight actual correct answer
+                if (currentQuestion.correct < btns.length) btns[currentQuestion.correct].classList.add('correct');
+            }
+            
+            // Short delay before next question
+            setTimeout(() => {
+                handleTimeAttackAnswer(isCorrect);
+            }, 1000);
+
+        } else {
+            // TIC TAC TOE POPUP LOGIC
+            DOMElements.quizPopup.classList.remove('active');
+            Array.from(DOMElements.quizOptions).forEach(option => option.disabled = true);
+            
+            showExplanationPopup(isCorrect);
+            DOMElements.explanationPopup.continueBtn.onclick = () => { 
+                DOMElements.explanationPopup.overlay.classList.remove('active'); 
+                proceedToPlaceSymbol(isCorrect); 
+            };
+        }
+    }
+    
+    function showExplanationPopup(isCorrect) {
+        const { overlay, icon, title, message } = DOMElements.explanationPopup;
+        if (isCorrect) { playSound('boom'); icon.textContent = '✅'; title.textContent = 'Betul!'; title.className = 'popup-title correct'; }
+        else { playSound('buzzer'); icon.textContent = '❌'; title.textContent = 'Kurang Tepat'; title.className = 'popup-title wrong'; }
+        message.textContent = currentQuestion.explanation; overlay.classList.add('active');
+    }
+    
+    function updateTimerDisplay() {
+        DOMElements.quizTimer.textContent = `⏱️ ${quizTimeLeft}`;
+        DOMElements.taTimer.textContent = `⏱️ ${quizTimeLeft}`;
+        
+        // Color urgency
+        const color = quizTimeLeft < 5 ? 'var(--wrong)' : 'var(--accent)';
+        DOMElements.quizTimer.style.color = color;
+        DOMElements.taTimer.style.color = color;
+    }
+
+    function startQuizTimer() {
+      clearInterval(quizTimer); 
+      quizTimeLeft = 15; 
+      updateTimerDisplay();
+      
+      quizTimer = setInterval(() => {
+        quizTimeLeft--; 
+        updateTimerDisplay();
+        if (quizTimeLeft <= 0) { clearInterval(quizTimer); stopCurrentQuizAudio(); selectAnswer(-1); }
+      }, 1000);
+    }
+
+    // --- LEADERBOARD DATA HANDLING ---
+    function getLocalLeaderboard() { return JSON.parse(localStorage.getItem('tttQuizLeaderboard') || '[]'); }
+    
+    function autoSaveMatchResult() {
+        // Logic determines winner based on Scores object which is synced in matchOver
+        let winner, loser;
+        if (scores.X >= scores.O) { winner = 'X'; loser = 'O'; }
+        else { winner = 'O'; loser = 'X'; }
+
+        // Jika Guest Mode, simpan local storage
+        if (isGuest) {
+            let lb = getLocalLeaderboard();
+            lb.push({ winnerName: names[winner], winnerScore: scores[winner], loserName: names[loser], loserScore: scores[loser], winnerWrongQuestions: wrongAnswers[winner] || [], loserWrongQuestions: wrongAnswers[loser] || [] });
+            lb.sort((a,b)=>b.winnerScore - a.winnerScore);
+            localStorage.setItem('tttQuizLeaderboard', JSON.stringify(lb.slice(0,10)));
+        } else {
+            // Jika Login, hantar ke Google Sheet (tanpa wrong questions utk simple DB)
+             if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("PASTE_URL") || GOOGLE_SCRIPT_URL.includes("LETAK_URL")) {
+                 console.log("URL belum disetkan, gagal save online.");
+                 return;
+             }
+             
+             fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({
+                    action: 'save_score', winner: names[winner], wScore: scores[winner], loser: names[loser], lScore: scores[loser]
+                })
+             }).catch(e => console.log("Gagal simpan score online"));
+        }
+    }
+
+    function showLeaderboard() {
+        playSound('click'); showScreen('leaderboard');
+        const tbody = document.getElementById('leaderboard-list'); tbody.innerHTML = '';
+
+        if (isGuest) {
+            document.getElementById('leaderboard-loading').style.display = 'none';
+            currentLeaderboardData = getLocalLeaderboard();
+            renderLeaderboard(currentLeaderboardData);
+        } else {
+            document.getElementById('leaderboard-loading').style.display = 'block';
+            if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("PASTE_URL") || GOOGLE_SCRIPT_URL.includes("LETAK_URL")) { 
+                document.getElementById('leaderboard-loading').innerText = "Sila setup Google Script URL!"; 
+                return; 
+            }
+            fetch(`${GOOGLE_SCRIPT_URL}?action=get_leaderboard`)
+            .then(res => res.json())
+            .then(data => { 
+                document.getElementById('leaderboard-loading').style.display = 'none'; 
+                currentLeaderboardData = data;
+                renderLeaderboard(data); 
+            })
+            .catch(err => { document.getElementById('leaderboard-loading').innerText = "Gagal muat turun data."; });
+        }
+    }
+
+    function renderLeaderboard(data) {
+        const tbody = document.getElementById('leaderboard-list');
+        if (data.length === 0) tbody.innerHTML = '<tr><td colspan="5">Tiada rekod lagi</td></tr>';
+        else {
+            data.forEach((entry, index) => {
+                const row = document.createElement('tr');
+                const hasAnalysis = (entry.winnerWrongQuestions && entry.winnerWrongQuestions.length > 0) || (entry.loserWrongQuestions && entry.loserWrongQuestions.length > 0);
+                let analysisBtn = '<td>-</td>';
+                // Gunakan button untuk buka POPUP analisis
+                if (hasAnalysis) analysisBtn = `<td><button class="game-ui-button leaderboard-action-btn" style="padding:5px 10px; font-size:0.7rem; min-height:28px; width:auto;" onclick="showAnalysis(${index})">Lihat</button></td>`;
+                
+                row.innerHTML = `<td>${index + 1}</td><td>${entry.winnerName} <strong>vs</strong> ${entry.loserName}</td><td>${entry.winnerScore} - ${entry.loserScore}</td>${analysisBtn}<td><button class="delete-btn" onclick="deleteScoreEntry(${index})">🗑️</button></td>`;
+                tbody.appendChild(row);
+            });
+        }
+    }
+
+    function printLeaderboard() { window.print(); playSound('click'); }
+    
+    // FUNGSI ANALISIS YANG DIKEMASKINI (POPUP & BULLET POINTS)
+    function showAnalysis(index) {
+        playSound('click');
+        // Dapatkan data dari variable global yang disimpan semasa renderLeaderboard
+        const entry = currentLeaderboardData[index];
+        if (!entry) return;
+
+        const detailsDiv = document.getElementById('analysis-details');
+        let htmlContent = '';
+
+        const createList = (title, questions) => {
+            if (!questions || questions.length === 0) return '';
+            let listHtml = `<h4 style="color: var(--accent); font-weight: 600; margin-top:15px;">${title}</h4>`;
+            listHtml += '<ul>'; // CSS ul { list-style-type: disc; }
+            
+            questions.forEach(item => {
+                let qText = (typeof item === 'object') ? item.question : item;
+                listHtml += `<li>${qText}</li>`;
+            });
+            listHtml += '</ul>';
+            return listHtml;
+        };
+
+        htmlContent += createList(`Topik Perlu Diulang (${entry.winnerName})`, entry.winnerWrongQuestions);
+        htmlContent += createList(`Topik Perlu Diulang (${entry.loserName})`, entry.loserWrongQuestions);
+
+        if(htmlContent === '') htmlContent = '<p>Tiada soalan yang dijawab salah.</p>';
+
+        detailsDiv.innerHTML = htmlContent;
+        document.getElementById('analysis-popup').classList.add('active');
+    }
+    
+    function deleteScoreEntry(index) { playSound('buzzer'); if (!confirm('Padam rekod?')) return; let lb = getLocalLeaderboard(); lb.splice(index, 1); localStorage.setItem('tttQuizLeaderboard', JSON.stringify(lb)); showLeaderboard(); }
+    function clearLeaderboard() { playSound('buzzer'); if (!confirm('Padam semua?')) return; localStorage.removeItem('tttQuizLeaderboard'); showLeaderboard(); }
+    
+    function showFeedbackMenu() { playSound('click'); showScreen('feedback-menu'); }
+    function showAddFeedbackScreen() { playSound('click'); document.getElementById('feedback-name').value = ''; document.getElementById('feedback-message').value = ''; showScreen('add-feedback-screen'); }
+    function showViewFeedbackScreen() { playSound('click'); displayFeedback(); showScreen('view-feedback-screen'); }
+    function getFeedbackData() { return JSON.parse(localStorage.getItem('tttQuizFeedback') || '[]'); }
+    function saveFeedback() {
+        playSound('click');
+        const name = document.getElementById('feedback-name').value.trim(), message = document.getElementById('feedback-message').value.trim();
+        if (!name || !message) { alert('Sila isi semua.'); return; }
+        const list = getFeedbackData(); list.push({ name, message }); localStorage.setItem('tttQuizFeedback', JSON.stringify(list));
+        alert('Disimpan.'); showFeedbackMenu();
+    }
+    function displayFeedback() {
+        const list = getFeedbackData(), container = document.getElementById('feedback-list-container'); container.innerHTML = '';
+        if (list.length === 0) container.innerHTML = '<p>Tiada maklum balas.</p>';
+        else list.slice().reverse().forEach(item => {
+            const div = document.createElement('div'); div.className = 'feedback-item';
+            div.innerHTML = `<p class="feedback-item-name">${item.name}</p><p class="feedback-item-message">${item.message}</p>`;
+            container.appendChild(div);
+        });
+    }
+    function clearAllFeedback() { playSound('buzzer'); if(confirm('Padam semua?')) { localStorage.removeItem('tttQuizFeedback'); displayFeedback(); } }
+    
+    function goBackToMainMenu() { playSound('click'); clearInterval(quizTimer); stopCurrentQuizAudio(); stopCurrentQuranAudio(); showScreen('menu'); }
+    
+    const canvas = document.getElementById('background-canvas'), ctx = canvas.getContext('2d');
+    let letters = []; const hijaiyahChars = "ن م و ي ل ر ب ء ه ع ح غ خ".split(" ");
+    function setupCanvas() {
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight; letters = [];
+        for (let i = 0; i < Math.floor(canvas.width / 25); i++) {
+            letters.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, char: hijaiyahChars[Math.floor(Math.random() * hijaiyahChars.length)], size: Math.random() * 20 + 15, speedX: Math.random() * 0.4 - 0.2, speedY: Math.random() * 0.4 - 0.2, opacity: Math.random() * 0.2 + 0.05 });
+        }
+    }
+    function animateBackground() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        letters.forEach(l => { l.x += l.speedX; l.y += l.speedY; if (l.x > canvas.width + l.size) l.x = -l.size; if (l.x < -l.size) l.x = canvas.width + l.size; if (l.y > canvas.height + l.size) l.y = -l.size; if (l.y < -l.size) l.y = canvas.height + l.size; ctx.fillStyle = `rgba(248, 240, 244, ${l.opacity})`; ctx.font = `${l.size}px 'Poppins', sans-serif`; ctx.fillText(l.char, l.x, l.y); });
+        requestAnimationFrame(animateBackground);
+    }
+    
+    window.addEventListener('load', () => {
+        showScreen('login-screen'); // START AT LOGIN SCREEN
+        setupCanvas(); animateBackground(); window.addEventListener('resize', setupCanvas);
+        document.body.addEventListener('click', unlockAudio, { once: true });
+    });
+  
+  </script>
+</body>
+</html>
